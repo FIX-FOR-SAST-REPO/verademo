@@ -1,5 +1,7 @@
 package com.veracode.verademo.commands;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -34,18 +36,43 @@ public class IgnoreCommand implements BlabberCommand {
 			action.setString(2, username);
 			action.execute();
 
-			sqlQuery = "SELECT blab_name FROM users WHERE username = '" + blabberUsername + "'";
-			Statement sqlStatement = connect.createStatement();
-			logger.info(sqlQuery);
-			ResultSet result = sqlStatement.executeQuery(sqlQuery);
-			result.next();
+			// Use PreparedStatement to prevent SQL injection
+			sqlQuery = "SELECT blab_name FROM users WHERE username = ?";
+			// Use try-with-resources to ensure proper resource cleanup
+			try (PreparedStatement sqlStatement = connect.prepareStatement(sqlQuery)) {
+				sqlStatement.setString(1, blabberUsername);
+				// Encode user input for safe logging
+				try {
+					String safeBlabberUsername = URLEncoder.encode(blabberUsername, "UTF-8");
+					logger.info("Executing query for user: " + safeBlabberUsername);
+				} catch (UnsupportedEncodingException e) {
+					// UTF-8 is always supported, this should never happen
+					logger.info("Executing query for user");
+				}
+				try (ResultSet result = sqlStatement.executeQuery()) {
+					result.next();
 
-			/* START EXAMPLE VULNERABILITY */
-			String event = username + " is now ignoring " + blabberUsername + " (" + result.getString(1) + ")";
-			sqlQuery = "INSERT INTO users_history (blabber, event) VALUES (\"" + username + "\", \"" + event + "\")";
-			logger.info(sqlQuery);
-			sqlStatement.execute(sqlQuery);
-			/* END EXAMPLE VULNERABILITY */
+					/* START EXAMPLE VULNERABILITY - NOW FIXED */
+					String event = username + " is now ignoring " + blabberUsername + " (" + result.getString(1) + ")";
+					// Use PreparedStatement to prevent SQL injection
+					sqlQuery = "INSERT INTO users_history (blabber, event) VALUES (?, ?)";
+					try (PreparedStatement insertStatement = connect.prepareStatement(sqlQuery)) {
+						insertStatement.setString(1, username);
+						insertStatement.setString(2, event);
+						// Encode user input for safe logging
+						try {
+							String safeUsername = URLEncoder.encode(username, "UTF-8");
+							String safeEvent = URLEncoder.encode(event, "UTF-8");
+							logger.info("Inserting history for user: " + safeUsername + ", event: " + safeEvent);
+						} catch (UnsupportedEncodingException e) {
+							// UTF-8 is always supported, this should never happen
+							logger.info("Inserting history");
+						}
+						insertStatement.execute();
+					}
+					/* END EXAMPLE VULNERABILITY - NOW FIXED */
+				}
+			}
 		} catch (SQLException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
