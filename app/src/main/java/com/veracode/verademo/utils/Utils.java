@@ -62,8 +62,13 @@ public class Utils {
 		if (value == null) {
 			return null;
 		}
-		// Remove carriage return and line feed characters to prevent HTTP response splitting
-		return value.replaceAll("[\\r\\n]", "");
+		// Remove carriage return (CR), line feed (LF), and other control characters
+		// to prevent HTTP response splitting attacks (CWE-113)
+		// This removes \r (0x0D), \n (0x0A), and other potential header injection characters
+		String sanitized = value.replaceAll("[\\r\\n]", "");
+		// Also remove any remaining control characters that could be used for header injection
+		sanitized = sanitized.replaceAll("[\\x00-\\x1F\\x7F]", "");
+		return sanitized;
 	}
 
 	public static String redirect(String destination) {

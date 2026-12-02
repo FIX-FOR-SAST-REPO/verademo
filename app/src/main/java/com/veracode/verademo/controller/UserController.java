@@ -254,6 +254,7 @@ public class UserController {
 					if (result.first()) {
 						String password = result.getString("password_hint");
 						String safeUsername = Encode.forHtml(username);
+						String safePassword = Encode.forHtml(password);
 						String formatString = "Username '" + safeUsername + "' has password: %.2s%s";
 						try {
 							logger.info("Password hint found for: " + URLEncoder.encode(username, "UTF-8"));
@@ -262,7 +263,7 @@ public class UserController {
 						}
 						return String.format(
 								formatString,
-								password,
+								safePassword,
 								String.format("%0" + (password.length() - 2) + "d", 0).replace("0", "*"));
 					} else {
 						String safeUsername = Encode.forHtml(username);
@@ -693,8 +694,8 @@ public class UserController {
 			}
 
 			// Sanitize mimeType and imageName to prevent CRLF injection
-			String safeMimeType = mimeType.replaceAll("[\\r\\n]", "");
-			String safeImageName = imageName.replaceAll("[\\r\\n]", "");
+			String safeMimeType = mimeType.replaceAll("[\\r\\n\\u0000-\\u001F\\u007F]", "");
+			String safeImageName = imageName.replaceAll("[\\r\\n\\u0000-\\u001F\\u007F]", "");
 
 			// Set content attributes for the response
 			response.setContentType(safeMimeType);

@@ -166,13 +166,18 @@ public class BlabController {
 					Blab blab = new Blab();
 					blab.setPostDate(results.getDate(4));
 
-					ret.append(String.format(template, Encode.forHtmlAttribute(results.getString(1)), // username in img src
-							Encode.forHtml(results.getString(3)), // blab content
-							Encode.forHtml(results.getString(2)), // blab name
-							Encode.forHtml(blab.getPostDateString()), // timestamp
-							results.getInt(6), // blabID
-							results.getInt(5) // comment count
-					));
+					// Encode all user-controlled data before building HTML
+					// Username is used in URL context (img src), so use URI encoding then HTML attribute encoding
+					String username = results.getString(1);
+					String safeUsername = Encode.forHtmlAttribute(Encode.forUriComponent(username));
+					String safeContent = Encode.forHtml(results.getString(3));
+					String safeBlabName = Encode.forHtml(results.getString(2));
+					String safeTimestamp = Encode.forHtml(blab.getPostDateString());
+					int blabId = results.getInt(6);
+					int commentCount = results.getInt(5);
+
+					ret.append(String.format(template, safeUsername, safeContent, safeBlabName,
+							safeTimestamp, blabId, commentCount));
 				}
 			}
 		} catch (SQLException | ClassNotFoundException ex) {
