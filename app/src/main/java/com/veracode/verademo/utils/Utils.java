@@ -52,8 +52,23 @@ public class Utils {
 	}
 
 	public static void setCookie(HttpServletResponse response, String name, String value) {
-		response.addCookie(new Cookie(name, value));
+		String sanitizedName = sanitizeCRLF(name);
+		String sanitizedValue = sanitizeCRLF(value);
+		response.addCookie(new Cookie(sanitizedName, sanitizedValue));
 		upgradeCookieSecurityForHttpsIfRequired(response);
+	}
+
+	private static String sanitizeCRLF(String value) {
+		if (value == null) {
+			return null;
+		}
+		// Remove carriage return (CR), line feed (LF), and other control characters
+		// to prevent HTTP response splitting attacks (CWE-113)
+		// This removes \r (0x0D), \n (0x0A), and other potential header injection characters
+		String sanitized = value.replaceAll("[\\r\\n]", "");
+		// Also remove any remaining control characters that could be used for header injection
+		sanitized = sanitized.replaceAll("[\\x00-\\x1F\\x7F]", "");
+		return sanitized;
 	}
 
 	public static String redirect(String destination) {
