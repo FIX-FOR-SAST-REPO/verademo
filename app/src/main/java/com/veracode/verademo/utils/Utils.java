@@ -52,8 +52,17 @@ public class Utils {
 	}
 
 	public static void setCookie(HttpServletResponse response, String name, String value) {
-		response.addCookie(new Cookie(name, value));
+		String sanitizedValue = sanitizeCRLF(value);
+		response.addCookie(new Cookie(name, sanitizedValue));
 		upgradeCookieSecurityForHttpsIfRequired(response);
+	}
+
+	private static String sanitizeCRLF(String value) {
+		if (value == null) {
+			return null;
+		}
+		// Remove carriage return and line feed characters to prevent HTTP response splitting
+		return value.replaceAll("[\\r\\n]", "");
 	}
 
 	public static String redirect(String destination) {
