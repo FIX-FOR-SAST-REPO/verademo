@@ -52,8 +52,9 @@ public class Utils {
 	}
 
 	public static void setCookie(HttpServletResponse response, String name, String value) {
+		String sanitizedName = sanitizeCRLF(name);
 		String sanitizedValue = sanitizeCRLF(value);
-		response.addCookie(new Cookie(name, sanitizedValue));
+		response.addCookie(new Cookie(sanitizedName, sanitizedValue));
 		upgradeCookieSecurityForHttpsIfRequired(response);
 	}
 

@@ -45,6 +45,7 @@ import com.veracode.verademo.utils.Utils;
 
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
+import org.owasp.encoder.Encode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.core.env.Environment;
@@ -215,7 +216,11 @@ public class UserController {
 		}
 
 		// Redirect to the appropriate place based on login actions above
-		logger.info("Redirecting to view: " + nextView);
+		try {
+			logger.info("Redirecting to view: " + URLEncoder.encode(Objects.toString(nextView, ""), "UTF-8"));
+		} catch (UnsupportedEncodingException e) {
+			logger.info("Redirecting to view");
+		}
 		return nextView;
 	}
 
@@ -248,12 +253,7 @@ public class UserController {
 				try (ResultSet result = statement.executeQuery()) {
 					if (result.first()) {
 						String password = result.getString("password_hint");
-						String safeUsername;
-						try {
-							safeUsername = URLEncoder.encode(username, "UTF-8");
-						} catch (UnsupportedEncodingException e) {
-							safeUsername = "user";
-						}
+						String safeUsername = Encode.forHtml(username);
 						String formatString = "Username '" + safeUsername + "' has password: %.2s%s";
 						try {
 							logger.info("Password hint found for: " + URLEncoder.encode(username, "UTF-8"));
@@ -265,12 +265,7 @@ public class UserController {
 								password,
 								String.format("%0" + (password.length() - 2) + "d", 0).replace("0", "*"));
 					} else {
-						String safeUsername;
-						try {
-							safeUsername = URLEncoder.encode(username, "UTF-8");
-						} catch (UnsupportedEncodingException e) {
-							safeUsername = "user";
-						}
+						String safeUsername = Encode.forHtml(username);
 						return "No password found for " + safeUsername;
 					}
 				}
@@ -631,7 +626,11 @@ public class UserController {
 				String extension = file.getOriginalFilename().substring(file.getOriginalFilename().lastIndexOf("."));
 				String path = imageDir + username + extension;
 
-				logger.info("Saving new profile image: " + path);
+				try {
+					logger.info("Saving new profile image: " + URLEncoder.encode(path, "UTF-8"));
+				} catch (UnsupportedEncodingException e) {
+					logger.info("Saving new profile image");
+				}
 
 				file.transferTo(new File(path)); // will delete any existing file first
 			} catch (IllegalStateException | IOException ex) {

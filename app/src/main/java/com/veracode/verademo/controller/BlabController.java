@@ -166,7 +166,7 @@ public class BlabController {
 					Blab blab = new Blab();
 					blab.setPostDate(results.getDate(4));
 
-					ret.append(String.format(template, Encode.forHtml(results.getString(1)), // username
+					ret.append(String.format(template, Encode.forHtmlAttribute(results.getString(1)), // username in img src
 							Encode.forHtml(results.getString(3)), // blab content
 							Encode.forHtml(results.getString(2)), // blab name
 							Encode.forHtml(blab.getPostDateString()), // timestamp
